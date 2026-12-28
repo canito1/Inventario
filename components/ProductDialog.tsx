@@ -67,6 +67,7 @@ export function ProductDialog({ open, onOpenChange, product, onSuccess }: Produc
   const [loading, setLoading] = useState(false)
   const [categories, setCategories] = useState<Category[]>([])
   const [currency, setCurrency] = useState<Currency>(DEFAULT_CURRENCY)
+  const [imageFile, setImageFile] = useState<File | null>(null)
   const isEditing = !!product
 
   const form = useForm<ProductFormData>({
@@ -92,6 +93,7 @@ export function ProductDialog({ open, onOpenChange, product, onSuccess }: Produc
   }, [])
 
   useEffect(() => {
+    setImageFile(null)
     if (product) {
       const productCurrency = product.currency || DEFAULT_CURRENCY
       setCurrency(productCurrency)
@@ -140,16 +142,22 @@ export function ProductDialog({ open, onOpenChange, product, onSuccess }: Produc
   const onSubmit = async (data: ProductFormData) => {
     try {
       setLoading(true)
+      const payload = { ...data }
+      if (imageFile) {
+        delete payload.image
+      } else if (isEditing && data.image === product?.image) {
+        delete payload.image
+      }
 
       if (isEditing && product) {
-        await itemsService.updateItem(product._id, data)
+        await itemsService.updateItem(product._id, payload, imageFile || undefined)
         toast({
           title: '✅ Producto actualizado',
           description: `${data.name} ha sido actualizado correctamente`,
           variant: 'default',
         })
       } else {
-        await itemsService.createItem(data)
+        await itemsService.createItem(payload, imageFile || undefined)
         toast({
           title: '✅ Producto creado',
           description: `${data.name} ha sido creado correctamente`,
@@ -285,6 +293,7 @@ export function ProductDialog({ open, onOpenChange, product, onSuccess }: Produc
                     <ImageUpload
                       value={field.value}
                       onChange={field.onChange}
+                      onFileSelect={setImageFile}
                       disabled={loading}
                     />
                   </FormControl>

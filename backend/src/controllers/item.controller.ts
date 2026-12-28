@@ -75,7 +75,13 @@ export const createItem = asyncHandler(async (req: AuthRequest, res: Response) =
   console.log('📦 Creating item with data:', JSON.stringify(req.body, null, 2));
   
   try {
-    const item = await Item.create(req.body);
+    const itemData = req.file
+      ? {
+          ...req.body,
+          image: `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`
+        }
+      : req.body;
+    const item = await Item.create(itemData);
     console.log('✅ Item created successfully:', item._id);
     
     const populatedItem = await Item.findById(item._id).populate('category', 'name description');
@@ -114,7 +120,12 @@ export const updateItem = asyncHandler(async (req: Request, res: Response) => {
     }
 
     // Prepare update data (maxStock is now optional)
-    const updateData = { ...req.body };
+    const updateData = {
+      ...req.body,
+      ...(req.file && {
+        image: `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`
+      })
+    };
     console.log('📦 Final update data:', JSON.stringify(updateData, null, 2));
 
     const item = await Item.findByIdAndUpdate(

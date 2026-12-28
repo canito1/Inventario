@@ -1,21 +1,27 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { Upload, X, Image as ImageIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import Image from 'next/image'
 
 interface ImageUploadProps {
   value?: string
   onChange: (value: string) => void
+  onFileSelect?: (file: File | null) => void
   disabled?: boolean
   className?: string
 }
 
-export function ImageUpload({ value, onChange, disabled, className = '' }: ImageUploadProps) {
-  const [isUploading, setIsUploading] = useState(false)
+export function ImageUpload({ value, onChange, onFileSelect, disabled, className = '' }: ImageUploadProps) {
+  const [previewUrl, setPreviewUrl] = useState<string>()
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl)
+    }
+  }, [previewUrl])
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -33,29 +39,15 @@ export function ImageUpload({ value, onChange, disabled, className = '' }: Image
       return
     }
 
-    setIsUploading(true)
-
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      const result = e.target?.result
-      if (typeof result === 'string') {
-        onChange(result)
-      } else {
-        alert('No se pudo procesar la imagen')
-      }
-      setIsUploading(false)
-      event.target.value = ''
-    }
-    reader.onerror = () => {
-      alert('Error al leer el archivo')
-      setIsUploading(false)
-      event.target.value = ''
-    }
-    reader.readAsDataURL(file)
+    setPreviewUrl(URL.createObjectURL(file))
+    onFileSelect?.(file)
+    event.target.value = ''
   }
 
   const handleRemove = () => {
+    setPreviewUrl(undefined)
     onChange('')
+    onFileSelect?.(null)
     if (fileInputRef.current) {
       fileInputRef.current.value = ''
     }
@@ -78,16 +70,14 @@ export function ImageUpload({ value, onChange, disabled, className = '' }: Image
         disabled={disabled}
       />
 
-      {value ? (
+      {previewUrl || value ? (
         <Card className="relative">
           <CardContent className="p-4">
             <div className="relative aspect-square w-full max-w-[200px] mx-auto">
-              <Image
-                src={value}
+              <img
+                src={previewUrl || value}
                 alt="Imagen del producto"
-                fill
-                className="object-cover rounded-md"
-                unoptimized
+                className="h-full w-full object-cover rounded-md"
               />
               {!disabled && (
                 <Button
@@ -108,7 +98,6 @@ export function ImageUpload({ value, onChange, disabled, className = '' }: Image
                 size="sm"
                 className="mt-2 h-auto min-h-9 w-full whitespace-normal px-3 py-2 text-center leading-tight"
                 onClick={handleClick}
-                disabled={isUploading}
               >
                 <Upload className="mr-2 h-4 w-4 shrink-0" />
                 <span className="break-words">Cambiar imagen</span>
@@ -130,7 +119,7 @@ export function ImageUpload({ value, onChange, disabled, className = '' }: Image
               </div>
               <div className="space-y-2">
                 <p className="text-sm font-medium break-words">
-                  {isUploading ? 'Subiendo imagen...' : 'Subir imagen del producto'}
+                  Subir imagen del producto
                 </p>
                 <p className="text-xs text-muted-foreground">
                   <span className="break-words">Haz clic para seleccionar una imagen</span>

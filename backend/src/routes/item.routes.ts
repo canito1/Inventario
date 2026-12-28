@@ -11,6 +11,7 @@ import {
 } from '../controllers/item.controller';
 import { authenticate, authorize } from '../middleware/auth';
 import { validate, schemas } from '../middleware/validation';
+import { uploadProductImage } from '../middleware/imageUpload';
 
 const router = Router();
 
@@ -24,10 +25,10 @@ router.get('/low-stock', getLowStockItems);
 router.get('/:id', getItem);
 
 // POST routes (manager and admin only)
-router.post('/', authorize('admin', 'manager'), validate(schemas.createItem), createItem);
+router.post('/', authorize('admin', 'manager'), uploadProductImage, validate(schemas.createItem), createItem);
 
 // PUT routes
-router.put('/:id', authorize('admin', 'manager'), validate(schemas.updateItem), updateItem);
+router.put('/:id', authorize('admin', 'manager'), uploadProductImage, validate(schemas.updateItem), updateItem);
 router.put('/:id/stock', authorize('admin', 'manager'), updateStock);
 
 // DELETE routes (admin only)

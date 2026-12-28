@@ -79,13 +79,21 @@ export const itemsService = {
     return response.data.data; // Backend returns nested data
   },
 
-  async createItem(data: CreateItemData): Promise<Item> {
-    const response = await api.post('/items', data);
+  async createItem(data: CreateItemData, imageFile?: File): Promise<Item> {
+    const body = imageFile ? createItemFormData(data, imageFile) : data;
+    const response = await api.post('/items', body, imageFile ? {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 30000,
+    } : undefined);
     return response.data.data; // Backend returns nested data
   },
 
-  async updateItem(id: string, data: Partial<CreateItemData>): Promise<Item> {
-    const response = await api.put(`/items/${id}`, data);
+  async updateItem(id: string, data: Partial<CreateItemData>, imageFile?: File): Promise<Item> {
+    const body = imageFile ? createItemFormData(data, imageFile) : data;
+    const response = await api.put(`/items/${id}`, body, imageFile ? {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 30000,
+    } : undefined);
     return response.data.data; // Backend returns nested data
   },
 
@@ -97,10 +105,11 @@ export const itemsService = {
     const formData = new FormData();
     formData.append('image', file);
     
-    const response = await api.post(`/items/${id}/upload`, formData, {
+    const response = await api.put(`/items/${id}`, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
+      timeout: 30000,
     });
     return response.data.data; // Backend returns nested data
   },
@@ -110,3 +119,12 @@ export const itemsService = {
     return response.data.data.docs || []; // Backend returns nested data with pagination
   }
 };
+
+function createItemFormData(data: Partial<CreateItemData>, imageFile: File): FormData {
+  const formData = new FormData();
+  Object.entries(data).forEach(([key, value]) => {
+    if (value !== undefined) formData.append(key, String(value));
+  });
+  formData.append('image', imageFile);
+  return formData;
+}
