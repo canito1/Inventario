@@ -78,6 +78,7 @@ export function ProductImage({
         onLoad={handleImageLoad}
         onError={handleImageError}
         sizes={size === 'sm' ? '32px' : size === 'md' ? '48px' : '64px'}
+        unoptimized
       />
     </div>
   )

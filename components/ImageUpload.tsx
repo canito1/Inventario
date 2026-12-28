@@ -21,30 +21,35 @@ export function ImageUpload({ value, onChange, disabled, className = '' }: Image
     const file = event.target.files?.[0]
     if (!file) return
 
-    // Validate file type
-    if (!file.type.startsWith('image/')) {
-      alert('Por favor selecciona un archivo de imagen válido')
+    if (!['image/png', 'image/jpeg'].includes(file.type)) {
+      alert('Selecciona una imagen PNG o JPG')
+      event.target.value = ''
       return
     }
 
-    // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
       alert('El archivo es demasiado grande. Máximo 5MB permitido.')
+      event.target.value = ''
       return
     }
 
     setIsUploading(true)
 
-    // Convert to base64 for preview (in production, you'd upload to a server)
     const reader = new FileReader()
     reader.onload = (e) => {
-      const result = e.target?.result as string
-      onChange(result)
+      const result = e.target?.result
+      if (typeof result === 'string') {
+        onChange(result)
+      } else {
+        alert('No se pudo procesar la imagen')
+      }
       setIsUploading(false)
+      event.target.value = ''
     }
     reader.onerror = () => {
       alert('Error al leer el archivo')
       setIsUploading(false)
+      event.target.value = ''
     }
     reader.readAsDataURL(file)
   }
@@ -67,7 +72,7 @@ export function ImageUpload({ value, onChange, disabled, className = '' }: Image
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept="image/png,image/jpeg"
         onChange={handleFileSelect}
         className="hidden"
         disabled={disabled}
@@ -82,6 +87,7 @@ export function ImageUpload({ value, onChange, disabled, className = '' }: Image
                 alt="Imagen del producto"
                 fill
                 className="object-cover rounded-md"
+                unoptimized
               />
               {!disabled && (
                 <Button
