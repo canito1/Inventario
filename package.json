@@ -4,7 +4,7 @@
     "private": true,
     "scripts": {
         "dev": "next dev",
-        "build": "next build",
+        "build": "next build --webpack",
         "start": "next start",
         "lint": "next lint",
         "clean": "rmdir /s /q .next 2>nul & rmdir /s /q node_modules\\.cache 2>nul",
