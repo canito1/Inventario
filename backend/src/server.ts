@@ -23,6 +23,10 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Trust the first proxy hop (for example, Render) so rate limits and logging
+// use the original client IP from X-Forwarded-For.
+app.set('trust proxy', 1);
+
 // Rate limiting
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
@@ -46,32 +50,29 @@ if (process.env.NODE_ENV === 'production' || process.env.ENABLE_RATE_LIMIT === '
 app.use(morgan('combined'));
 
 // CORS Configuration
-const allowedOrigins = [process.env.FRONTEND_URL, 'http://localhost:3000', 'http://localhost:3001'].filter(Boolean);
+const allowedOrigins = [
+  process.env.FRONTEND_URL,
+  'http://localhost:3000',
+  'http://localhost:3001'
+].filter((origin): origin is string => Boolean(origin));
 app.use(cors({
   origin: (origin, callback) => {
     // Allow requests with no origin (non-browser clients like curl, mobile apps)
     if (!origin) return callback(null, true);
 
-    // If origin matches allowedOrigins or is a localhost subdomain, allow it
-    if (allowedOrigins.includes(origin) || /^https?:\/\/localhost(:\d+)?$/.test(origin)) {
+    const isDevLocalhost = process.env.NODE_ENV !== 'production'
+      && /^https?:\/\/localhost(:\d+)?$/.test(origin);
+
+    if (allowedOrigins.includes(origin) || isDevLocalhost) {
       return callback(null, true);
     }
 
     console.warn('[CORS] Blocked origin:', origin);
-    // Reject the origin but don't throw an exception — let CORS respond properly
-    return callback(new Error('Not allowed by CORS'), false);
+    return callback(null, false);
   },
   credentials: true,
   optionsSuccessStatus: 200,
 }));
-
-// Ensure preflight requests always receive the proper headers (helps when some middlewares respond to OPTIONS)
-app.options('*', (req, res) => {
-  res.header('Access-Control-Allow-Origin', req.headers.origin || '*');
-  res.header('Access-Control-Allow-Methods', 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS');
-  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.sendStatus(200);
-});
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
