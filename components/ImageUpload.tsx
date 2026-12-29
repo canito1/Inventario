@@ -15,6 +15,7 @@ interface ImageUploadProps {
 
 export function ImageUpload({ value, onChange, onFileSelect, disabled, className = '' }: ImageUploadProps) {
   const [previewUrl, setPreviewUrl] = useState<string>()
+  const [errorMessage, setErrorMessage] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -28,17 +29,18 @@ export function ImageUpload({ value, onChange, onFileSelect, disabled, className
     if (!file) return
 
     if (!['image/png', 'image/jpeg'].includes(file.type)) {
-      alert('Selecciona una imagen PNG o JPG')
+      setErrorMessage('El formato no es compatible. Selecciona una imagen PNG o JPG.')
       event.target.value = ''
       return
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      alert('El archivo es demasiado grande. Máximo 5MB permitido.')
+      setErrorMessage('El archivo supera el límite de 5 MB.')
       event.target.value = ''
       return
     }
 
+    setErrorMessage('')
     setPreviewUrl(URL.createObjectURL(file))
     onFileSelect?.(file)
     event.target.value = ''
@@ -46,6 +48,7 @@ export function ImageUpload({ value, onChange, onFileSelect, disabled, className
 
   const handleRemove = () => {
     setPreviewUrl(undefined)
+    setErrorMessage('')
     onChange('')
     onFileSelect?.(null)
     if (fileInputRef.current) {
@@ -127,10 +130,27 @@ export function ImageUpload({ value, onChange, onFileSelect, disabled, className
                 <p className="text-xs text-muted-foreground">
                   <span className="break-words">PNG, JPG, JPEG hasta 5MB</span>
                 </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    handleClick()
+                  }}
+                  disabled={disabled}
+                >
+                  <Upload className="mr-2 h-4 w-4" />
+                  Seleccionar imagen
+                </Button>
               </div>
             </div>
           </CardContent>
         </Card>
+      )}
+      {errorMessage && (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          {errorMessage}
+        </p>
       )}
     </div>
   )

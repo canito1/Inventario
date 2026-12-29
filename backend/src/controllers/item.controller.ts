@@ -71,6 +71,62 @@ export const getItem = asyncHandler(async (req: Request, res: Response) => {
   });
 });
 
+export const getImageUploadTargets = asyncHandler(async (_req: Request, res: Response) => {
+  const targets = await Item.aggregate([
+    {
+      $project: {
+        name: 1,
+        hasImage: {
+          $gt: [{ $strLenCP: { $ifNull: ['$image', ''] } }, 0]
+        }
+      }
+    }
+  ]);
+
+  res.json({
+    success: true,
+    data: targets
+  });
+});
+
+export const uploadItemImage = asyncHandler(async (req: Request, res: Response) => {
+  if (!req.file) {
+    res.status(400).json({
+      success: false,
+      message: 'Selecciona una imagen para cargar'
+    });
+    return;
+  }
+
+  const item = await Item.findById(req.params.id);
+  if (!item) {
+    res.status(404).json({
+      success: false,
+      message: 'Item not found'
+    });
+    return;
+  }
+
+  if (item.image) {
+    res.status(409).json({
+      success: false,
+      message: 'El producto ya tiene una imagen'
+    });
+    return;
+  }
+
+  item.image = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
+  await item.save();
+
+  res.json({
+    success: true,
+    data: {
+      _id: item._id,
+      name: item.name
+    }
+  });
+});
+
 export const createItem = asyncHandler(async (req: AuthRequest, res: Response) => {
   console.log('📦 Creating item with data:', JSON.stringify(req.body, null, 2));
   

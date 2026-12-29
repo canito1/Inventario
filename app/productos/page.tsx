@@ -23,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import AdvancedInventoryTable from "@/components/AdvancedInventoryTable";
 import { ProductDetailsDialog } from "@/components/ProductDetailsDialog";
 import { ProductDialog } from "@/components/ProductDialog";
+import { BulkProductImageUploadDialog } from "@/components/BulkProductImageUploadDialog";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { CurrencyDisplay } from "@/components/CurrencyDisplay";
 import { ProductImage } from "@/components/ProductImage";
@@ -58,6 +59,7 @@ export default function ProductosPage() {
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [importLoading, setImportLoading] = useState(false);
+  const [bulkImageDialogOpen, setBulkImageDialogOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -75,7 +77,7 @@ export default function ProductosPage() {
   useEffect(() => {
     const handleFocus = () => {
       if (user && !loading) {
-        fetchProducts();
+        fetchProducts(false);
       }
     };
 
@@ -83,15 +85,15 @@ export default function ProductosPage() {
     return () => window.removeEventListener('focus', handleFocus);
   }, [user, loading]);
 
-  const fetchProducts = async () => {
+  const fetchProducts = async (showLoading = true) => {
     try {
-      setLoading(true);
+      if (showLoading) setLoading(true);
       const response = await itemsService.getItems({ limit: 100 });
       setProducts(response.items);
     } catch (error) {
       console.error("Error fetching products:", error);
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   };
 
@@ -203,14 +205,27 @@ export default function ProductosPage() {
                   Gestiona tu inventario de productos
                 </p>
               </div>
-              <Button
-                type="button"
-                onClick={handleAddProduct}
-                className="w-full sm:w-auto"
-              >
-                <Package className="mr-2 h-4 w-4" />
-                Ingresar producto
-              </Button>
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+                {(user.role === 'admin' || user.role === 'manager') && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setBulkImageDialogOpen(true)}
+                    className="w-full sm:w-auto"
+                  >
+                    <Upload className="mr-2 h-4 w-4" />
+                    Carga masiva de imágenes
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  onClick={handleAddProduct}
+                  className="w-full sm:w-auto"
+                >
+                  <Package className="mr-2 h-4 w-4" />
+                  Ingresar producto
+                </Button>
+              </div>
             </div>
 
             {/* Products Table */}
@@ -245,6 +260,11 @@ export default function ProductosPage() {
         onOpenChange={setProductDialogOpen}
         product={selectedProduct}
         onSuccess={fetchProducts}
+      />
+      <BulkProductImageUploadDialog
+        open={bulkImageDialogOpen}
+        onOpenChange={setBulkImageDialogOpen}
+        onSuccess={() => fetchProducts(false)}
       />
       <DeleteConfirmDialog
         open={deleteDialogOpen}

@@ -53,6 +53,12 @@ export interface ItemFilters {
   lowStock?: boolean;
 }
 
+export interface ItemImageTarget {
+  _id: string;
+  name: string;
+  hasImage: boolean;
+}
+
 export const itemsService = {
   async getItems(filters: ItemFilters = {}): Promise<ItemsResponse> {
     const params = new URLSearchParams();
@@ -77,6 +83,11 @@ export const itemsService = {
   async getItem(id: string): Promise<Item> {
     const response = await api.get(`/items/${id}`);
     return response.data.data; // Backend returns nested data
+  },
+
+  async getImageUploadTargets(): Promise<ItemImageTarget[]> {
+    const response = await api.get('/items/image-upload-targets');
+    return response.data.data;
   },
 
   async createItem(data: CreateItemData, imageFile?: File): Promise<Item> {
@@ -105,7 +116,7 @@ export const itemsService = {
     const formData = new FormData();
     formData.append('image', file);
     
-    const response = await api.put(`/items/${id}`, formData, {
+    const response = await api.put(`/items/${id}/image`, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
